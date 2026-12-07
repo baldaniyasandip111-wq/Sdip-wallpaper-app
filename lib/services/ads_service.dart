@@ -120,7 +120,7 @@ class AdsService {
     AppOpenAd.load(
       adUnitId: id,
       request: const AdRequest(),
-      appOpenAdLoadCallback: AppOpenAdLoadCallback(
+      adLoadCallback: AppOpenAdLoadCallback(
         onAdLoaded: (ad) => _appOpenAd = ad,
         onAdFailedToLoad: (_) => _appOpenAd = null,
       ),
