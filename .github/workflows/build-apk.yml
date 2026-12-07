@@ -35,7 +35,7 @@ jobs:
       - name: Validate version code
         shell: bash
         env:
-          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_CODE: ${{ github.event.inputs.version_code || '1' }}
         run: |
           if ! [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]; then
             echo "version_code must be a positive integer."
