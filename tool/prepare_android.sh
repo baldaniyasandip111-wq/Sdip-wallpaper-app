@@ -57,9 +57,13 @@ manifest = manifest.replace('android:label="lumorawalls"', 'android:label="Lumor
 if 'android.permission.INTERNET' not in manifest:
     manifest = manifest.replace(
         '<application',
-        '    <uses-permission android:name="android.permission.INTERNET" />\n'
-        '    <uses-permission android:name="android.permission.SET_WALLPAPER" />\n'
-        '    <application',
+        '    <uses-permission android:name="android.permission.INTERNET" />\n    <application',
+        1,
+    )
+if 'android.permission.SET_WALLPAPER' not in manifest:
+    manifest = manifest.replace(
+        '<application',
+        '    <uses-permission android:name="android.permission.SET_WALLPAPER" />\n    <application',
         1,
     )
 if 'com.google.android.gms.ads.APPLICATION_ID' not in manifest:
