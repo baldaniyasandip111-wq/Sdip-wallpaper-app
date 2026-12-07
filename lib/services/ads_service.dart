@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
@@ -6,10 +8,13 @@ class AdsService {
 
   static final AdsService instance = AdsService._();
 
+  final ValueNotifier<bool> adsReady = ValueNotifier<bool>(false);
+  Future<void>? _initialization;
   int _wallpapersApplied = 0;
   InterstitialAd? _interstitial;
   AppOpenAd? _appOpenAd;
-  bool _initialised = false;
+  bool _canRequestAds = false;
+  bool _mobileAdsInitialized = false;
 
   String _unitId(String format) {
     if (kDebugMode) {
@@ -36,17 +41,65 @@ class AdsService {
     };
   }
 
-  Future<void> initialize() async {
-    if (_initialised) return;
-    _initialised = true;
+  Future<void> initialize() => _initialization ??= _initializeWithConsent();
+
+  Future<void> _initializeWithConsent() async {
+    final completed = Completer<void>();
+
+    void finishConsentFlow() {
+      unawaited(
+        _initializeAdsIfAllowed().whenComplete(() {
+          if (!completed.isCompleted) completed.complete();
+        }),
+      );
+    }
+
+    ConsentInformation.instance.requestConsentInfoUpdate(
+      ConsentRequestParameters(),
+      () {
+        unawaited(
+          ConsentForm.loadAndShowConsentFormIfRequired((_) {
+            finishConsentFlow();
+          }),
+        );
+      },
+      (_) => finishConsentFlow(),
+    );
+
+    await completed.future.timeout(
+      const Duration(seconds: 12),
+      onTimeout: _initializeAdsIfAllowed,
+    );
+  }
+
+  Future<void> _initializeAdsIfAllowed() async {
+    if (_mobileAdsInitialized) return;
+    _canRequestAds = await ConsentInformation.instance.canRequestAds();
+    if (!_canRequestAds) return;
+
+    _mobileAdsInitialized = true;
     await MobileAds.instance.initialize();
+    adsReady.value = true;
     _loadInterstitial();
     _loadAppOpen();
   }
 
+  Future<void> showPrivacyOptionsForm() async {
+    await ConsentForm.showPrivacyOptionsForm((_) {
+      unawaited(_refreshConsentPermission());
+    });
+  }
+
+  Future<void> _refreshConsentPermission() async {
+    _canRequestAds = await ConsentInformation.instance.canRequestAds();
+    if (_canRequestAds && !_mobileAdsInitialized) {
+      await _initializeAdsIfAllowed();
+    }
+  }
+
   BannerAd? createBannerAd() {
     final id = _unitId('banner');
-    if (id.isEmpty) return null;
+    if (!_canRequestAds || id.isEmpty) return null;
     return BannerAd(
       adUnitId: id,
       size: AdSize.banner,
@@ -62,7 +115,7 @@ class AdsService {
     required VoidCallback onFailed,
   }) {
     final id = _unitId('native');
-    if (id.isEmpty) return null;
+    if (!_canRequestAds || id.isEmpty) return null;
     return NativeAd(
       adUnitId: id,
       factoryId: 'lumoraNative',
@@ -79,7 +132,7 @@ class AdsService {
 
   void _loadInterstitial() {
     final id = _unitId('interstitial');
-    if (id.isEmpty) return;
+    if (!_canRequestAds || id.isEmpty) return;
     InterstitialAd.load(
       adUnitId: id,
       request: const AdRequest(),
@@ -116,7 +169,7 @@ class AdsService {
 
   void _loadAppOpen() {
     final id = _unitId('appOpen');
-    if (id.isEmpty) return;
+    if (!_canRequestAds || id.isEmpty) return;
     AppOpenAd.load(
       adUnitId: id,
       request: const AdRequest(),
@@ -128,6 +181,7 @@ class AdsService {
   }
 
   void showAppOpenAd() {
+    if (!_canRequestAds) return;
     final ad = _appOpenAd;
     if (ad == null) {
       _loadAppOpen();
@@ -148,8 +202,9 @@ class AdsService {
   }
 
   Future<void> showRewardedAd({required VoidCallback onRewardEarned}) async {
+    if (!_canRequestAds) await initialize();
     final id = _unitId('rewarded');
-    if (id.isEmpty) return;
+    if (!_canRequestAds || id.isEmpty) return;
     await RewardedAd.load(
       adUnitId: id,
       request: const AdRequest(),
@@ -172,8 +227,9 @@ class AdsService {
   Future<void> showRewardedInterstitial({
     required VoidCallback onRewardEarned,
   }) async {
+    if (!_canRequestAds) await initialize();
     final id = _unitId('rewardedInterstitial');
-    if (id.isEmpty) return;
+    if (!_canRequestAds || id.isEmpty) return;
     await RewardedInterstitialAd.load(
       adUnitId: id,
       request: const AdRequest(),
