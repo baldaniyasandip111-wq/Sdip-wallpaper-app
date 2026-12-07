@@ -71,7 +71,7 @@ class MainActivity : FlutterActivity() {
             object : GoogleMobileAdsPlugin.NativeAdFactory {
                 override fun createNativeAd(
                     nativeAd: NativeAd,
-                    customOptions: MutableMap<String, Any>?
+                    customOptions: Map<String, Any>?
                 ): NativeAdView {
                     val adView = NativeAdView(this@MainActivity)
                     val layout = LinearLayout(this@MainActivity).apply {
@@ -110,5 +110,10 @@ class MainActivity : FlutterActivity() {
                 }
             }
         )
+    }
+    
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        super.cleanUpFlutterEngine(flutterEngine)
+        GoogleMobileAdsPlugin.unregisterNativeAdFactory(flutterEngine, "lumoraNative")
     }
 }
