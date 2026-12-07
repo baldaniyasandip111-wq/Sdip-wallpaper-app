@@ -1,6 +1,23 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-07T00:00:00Z",
-  "categories": ["Abstract", "Nature", "Minimal", "Architecture", "Space"],
-  "wallpapers": []
+  "updatedAt": "2026-12-07T12:00:00Z",
+  "categories": ["Abstract", "Nature", "Minimal", "Architecture", "Space", "Deep"],
+  "wallpapers": [
+    {
+      "id": "deep-midnight-peaks",
+      "title": "Midnight Peaks",
+      "imageUrl": "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1200&q=90",
+      "thumbnailUrl": "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=600&q=82",
+      "category": "Deep",
+      "description": "A quiet alpine night beneath a sky full of stars."
+    },
+    {
+      "id": "deep-blue-hour",
+      "title": "Blue Hour Escape",
+      "imageUrl": "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1200&q=90",
+      "thumbnailUrl": "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=600&q=82",
+      "category": "Deep",
+      "description": "Layered mountain silhouettes in the calm light of dawn."
+    }
+  ]
 }
