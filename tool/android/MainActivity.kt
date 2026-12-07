@@ -13,6 +13,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugins.googlemobileads.GoogleMobileAdsPlugin
+import io.flutter.plugins.googlemobileads.GoogleMobileAdsPlugin.NativeAdFactory
 
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -68,10 +69,10 @@ class MainActivity : FlutterActivity() {
         GoogleMobileAdsPlugin.registerNativeAdFactory(
             flutterEngine,
             "lumoraNative",
-            object : GoogleMobileAdsPlugin.NativeAdFactory {
+            object : NativeAdFactory {
                 override fun createNativeAd(
                     nativeAd: NativeAd,
-                    customOptions: Map<String, Any>?
+                    customOptions: MutableMap<String, Any>?
                 ): NativeAdView {
                     val adView = NativeAdView(this@MainActivity)
                     val layout = LinearLayout(this@MainActivity).apply {
