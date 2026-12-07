@@ -50,7 +50,7 @@ class WallpaperRepository {
   Future<ExperienceConfig> fetchExperienceConfig() async {
     final uri=Uri.parse(_experienceUrl).replace(queryParameters:{'refresh':DateTime.now().millisecondsSinceEpoch.toString()});
     final response=await http.get(uri,headers:const {'Cache-Control':'no-cache','Pragma':'no-cache'}).timeout(const Duration(seconds:20));
-    if(response.statusCode!=200)throw Exception('Appearance request returned '+response.statusCode.toString()+'.');
+    if(response.statusCode!=200)throw Exception('Appearance request returned ${response.statusCode}.');
     final config=ExperienceConfig.fromRawJson(response.body);
     final prefs=await SharedPreferences.getInstance(); await prefs.setString(_experienceCacheKey,response.body); return config;
   }

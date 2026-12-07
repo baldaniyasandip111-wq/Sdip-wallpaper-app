@@ -136,7 +136,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   Future<void> _selectFont(FontPreset font) async {
     try{await FontLoaderService.ensureLoaded(font);}
     catch(error){
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not load '+font.name+': '+error.toString())));
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not load ${font.name}: $error')));
       return;
     }
     if(!mounted)return;

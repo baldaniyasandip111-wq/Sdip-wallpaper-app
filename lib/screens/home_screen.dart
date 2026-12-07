@@ -103,7 +103,7 @@ class HomeScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(21),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(25),
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
@@ -329,7 +329,7 @@ class WallpaperTile extends StatelessWidget {
               child: CachedNetworkImage(
                 imageUrl: imageUrl,
                 fit: BoxFit.cover,
-                placeholder: (_, __) => const DecoratedBox(
+                placeholder: (_, __) => DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [colors.surfaceContainerHighest, colors.surface],
@@ -439,7 +439,7 @@ class _EmptyState extends StatelessWidget {
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: .45)),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.auto_awesome_rounded,
                 color: Theme.of(context).colorScheme.primary,
                 size: 38,
