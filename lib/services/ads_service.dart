@@ -118,7 +118,9 @@ class AdsService {
     if (!_canRequestAds || id.isEmpty) return null;
     return NativeAd(
       adUnitId: id,
-      factoryId: 'lumoraNative',
+      nativeTemplateStyle: NativeTemplateStyle(
+        templateType: TemplateType.small,
+      ),
       request: const AdRequest(),
       listener: NativeAdListener(
         onAdLoaded: (_) => onLoaded(),
