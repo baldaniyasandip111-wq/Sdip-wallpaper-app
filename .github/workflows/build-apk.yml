@@ -1,0 +1,150 @@
+name: Build Lumora Walls APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: Choose Debug for a test install, or Release for production AdMob IDs.
+        type: choice
+        required: true
+        default: debug
+        options:
+          - debug
+          - release
+      version_code:
+        description: Android version code (positive integer).
+        type: string
+        required: true
+        default: "1"
+      production_admob_app_id:
+        description: Required for Release only. Your AdMob Android App ID.
+        type: string
+        required: false
+        default: ""
+      production_banner_id:
+        description: Required for Release only. Banner ad unit ID.
+        type: string
+        required: false
+        default: ""
+      production_interstitial_id:
+        description: Required for Release only. Interstitial ad unit ID.
+        type: string
+        required: false
+        default: ""
+      production_rewarded_id:
+        description: Required for Release only. Rewarded ad unit ID.
+        type: string
+        required: false
+        default: ""
+      production_native_id:
+        description: Required for Release only. Native ad unit ID.
+        type: string
+        required: false
+        default: ""
+      production_rewarded_interstitial_id:
+        description: Required for Release only. Rewarded interstitial ad unit ID.
+        type: string
+        required: false
+        default: ""
+      production_app_open_id:
+        description: Required for Release only. App open ad unit ID.
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.38.1"
+          channel: stable
+          cache: true
+
+      - name: Validate build inputs
+        shell: bash
+        env:
+          BUILD_TYPE: ${{ inputs.build_type }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          APP_ID: ${{ inputs.production_admob_app_id }}
+          BANNER_ID: ${{ inputs.production_banner_id }}
+          INTERSTITIAL_ID: ${{ inputs.production_interstitial_id }}
+          REWARDED_ID: ${{ inputs.production_rewarded_id }}
+          NATIVE_ID: ${{ inputs.production_native_id }}
+          REWARDED_INTERSTITIAL_ID: ${{ inputs.production_rewarded_interstitial_id }}
+          APP_OPEN_ID: ${{ inputs.production_app_open_id }}
+        run: |
+          if ! [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]; then
+            echo "version_code must be a positive integer."
+            exit 1
+          fi
+          if [[ "$BUILD_TYPE" == "release" ]]; then
+            for value in "$APP_ID" "$BANNER_ID" "$INTERSTITIAL_ID" "$REWARDED_ID" "$NATIVE_ID" "$REWARDED_INTERSTITIAL_ID" "$APP_OPEN_ID"; do
+              if [[ -z "$value" ]]; then
+                echo "Release builds require all seven production AdMob IDs."
+                exit 1
+              fi
+            done
+          fi
+
+      - name: Prepare Android project and app icon
+        run: |
+          python3 -m pip install --quiet Pillow
+          bash tool/prepare_android.sh
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Analyze Dart source
+        run: flutter analyze
+
+      - name: Build APK
+        shell: bash
+        env:
+          BUILD_TYPE: ${{ inputs.build_type }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          INPUT_APP_ID: ${{ inputs.production_admob_app_id }}
+          BANNER_ID: ${{ inputs.production_banner_id }}
+          INTERSTITIAL_ID: ${{ inputs.production_interstitial_id }}
+          REWARDED_ID: ${{ inputs.production_rewarded_id }}
+          NATIVE_ID: ${{ inputs.production_native_id }}
+          REWARDED_INTERSTITIAL_ID: ${{ inputs.production_rewarded_interstitial_id }}
+          APP_OPEN_ID: ${{ inputs.production_app_open_id }}
+        run: |
+          if [[ "$BUILD_TYPE" == "release" ]]; then
+            export ADMOB_APP_ID="$INPUT_APP_ID"
+            flutter build apk --release --build-number="$VERSION_CODE" \
+              --dart-define=ADMOB_BANNER_ID="$BANNER_ID" \
+              --dart-define=ADMOB_INTERSTITIAL_ID="$INTERSTITIAL_ID" \
+              --dart-define=ADMOB_REWARDED_ID="$REWARDED_ID" \
+              --dart-define=ADMOB_NATIVE_ID="$NATIVE_ID" \
+              --dart-define=ADMOB_REWARDED_INTERSTITIAL_ID="$REWARDED_INTERSTITIAL_ID" \
+              --dart-define=ADMOB_APP_OPEN_ID="$APP_OPEN_ID"
+            cp build/app/outputs/flutter-apk/app-release.apk Lumora-Walls-release.apk
+          else
+            export ADMOB_APP_ID="ca-app-pub-3940256099942544~3347511713"
+            flutter build apk --debug --build-number="$VERSION_CODE"
+            cp build/app/outputs/flutter-apk/app-debug.apk Lumora-Walls-debug.apk
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lumora-Walls-${{ inputs.build_type }}-v${{ inputs.version_code }}
+          path: Lumora-Walls-*.apk
+          if-no-files-found: error
+          retention-days: 14
