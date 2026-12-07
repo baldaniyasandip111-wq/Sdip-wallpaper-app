@@ -53,7 +53,7 @@ jobs:
         run: flutter test
       - name: Build Debug APK with Google test ads
         env:
-          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_CODE: ${{ github.event.inputs.version_code || '1' }}
         run: |
           export ADMOB_APP_ID="ca-app-pub-3940256099942544~3347511713"
           flutter build apk --debug --build-number="$VERSION_CODE"
@@ -61,7 +61,7 @@ jobs:
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Lumora-Walls-debug-v${{ inputs.version_code }}
+          name: Lumora-Walls-debug-v${{ github.event.inputs.version_code || '1' }}
           path: Lumora-Walls-debug.apk
           if-no-files-found: error
           retention-days: 14
