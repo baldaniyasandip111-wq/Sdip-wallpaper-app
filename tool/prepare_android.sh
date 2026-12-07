@@ -42,6 +42,11 @@ PY
 
 flutter create --no-pub --platforms=android --org com.lumora --project-name lumorawalls .
 
+# Remove Flutter's generated sample test if it was added to an existing test folder.
+if [[ -f test/widget_test.dart ]] && grep -q 'MyApp' test/widget_test.dart; then
+  rm -f test/widget_test.dart
+fi
+
 MAIN_DIR="android/app/src/main/kotlin/com/lumora/lumorawalls"
 mkdir -p "$MAIN_DIR"
 cp tool/android/MainActivity.kt "$MAIN_DIR/MainActivity.kt"
