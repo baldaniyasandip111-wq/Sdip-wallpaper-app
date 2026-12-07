@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/wallpaper.dart';
@@ -77,42 +78,32 @@ class _WallpaperDetailScreenState extends State<WallpaperDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final wallpaper = widget.wallpaper;
-    return Scaffold(
-      backgroundColor: const Color(0xFF090B16),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(statusBarColor:Colors.transparent,statusBarIconBrightness:Brightness.light,systemNavigationBarColor:Colors.transparent,systemNavigationBarIconBrightness:Brightness.light),
+      child: Scaffold(
+      backgroundColor:Colors.black,
       body: Stack(
         children: [
           Positioned.fill(
-            child: Hero(
-              tag: 'wallpaper-${wallpaper.id}',
-              child: CachedNetworkImage(
-                imageUrl: wallpaper.imageUrl,
-                fit: BoxFit.cover,
-                placeholder: (_, __) => const ColoredBox(
-                  color: Color(0xFF1A1B31),
-                  child: Center(child: CircularProgressIndicator()),
-                ),
-                errorWidget: (_, __, ___) => const ColoredBox(
-                  color: Color(0xFF1A1B31),
-                  child: Center(child: Icon(Icons.broken_image_outlined)),
-                ),
-              ),
+            child: CachedNetworkImage(
+              imageUrl: wallpaper.imageUrl,
+              width: double.infinity,height: double.infinity,
+              fit: BoxFit.cover,alignment: Alignment.center,
+              placeholder: (_, __) => const ColoredBox(color: Colors.black,child: Center(child: CircularProgressIndicator())),
+              errorWidget: (_, __, ___) => const ColoredBox(color: Colors.black,child: Center(child: Icon(Icons.broken_image_outlined))),
             ),
           ),
-          const Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0x55050813),
-                    Colors.transparent,
-                    Color(0xF5090B16),
-                  ],
-                  stops: [0, .48, 1],
-                ),
-              ),
-            ),
+          Positioned(
+            top:0,left:0,right:0,height:210,
+            child:IgnorePointer(child:DecoratedBox(
+              decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0x99000000),Color(0x33000000),Colors.transparent])),
+            )),
+          ),
+          Positioned(
+            bottom:0,left:0,right:0,height:430,
+            child:IgnorePointer(child:DecoratedBox(
+              decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Colors.transparent,Color(0x55000000),Color(0xD9000000)])),
+            )),
           ),
           SafeArea(
             child: Padding(
@@ -221,6 +212,7 @@ class _WallpaperDetailScreenState extends State<WallpaperDetailScreen> {
           ),
         ],
       ),
+      ),
     );
   }
 }
@@ -267,8 +259,8 @@ class _ApplyButton extends StatelessWidget {
       icon: Icon(icon, size: 17),
       label: Text(label),
       style: FilledButton.styleFrom(
-        backgroundColor: const Color(0xFF9C83FF),
-        foregroundColor: const Color(0xFF110F20),
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Theme.of(context).colorScheme.onPrimary,
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
         textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
         shape: RoundedRectangleBorder(

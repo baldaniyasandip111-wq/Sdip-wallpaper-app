@@ -1,0 +1,19 @@
+{
+ "schemaVersion":1,"updatedAt":"2026-12-07T12:40:00Z",
+ "defaultThemeId":"midnight","defaultFontId":"system","defaultStyleId":"rounded",
+ "themes":[
+  {"id":"midnight","name":"Midnight","primary":"#9B7CFF","accent":"#78D8CE","background":"#090B16","surface":"#15182A","surfaceVariant":"#24213B"},
+  {"id":"ocean","name":"Deep Ocean","primary":"#46C5C5","accent":"#9DE6DA","background":"#06151C","surface":"#0D2530","surfaceVariant":"#173743"},
+  {"id":"ember","name":"Ember Glow","primary":"#FF9A70","accent":"#F5C87D","background":"#170E15","surface":"#291922","surfaceVariant":"#3A2430"}
+ ],
+ "fonts":[
+  {"id":"system","name":"System Sans","family":"Roboto"},
+  {"id":"manrope","name":"Manrope","family":"Manrope","sourceUrl":"https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/Manrope%5Bwght%5D.ttf"},
+  {"id":"lora","name":"Lora Serif","family":"Lora","sourceUrl":"https://raw.githubusercontent.com/google/fonts/main/ofl/lora/Lora%5Bwght%5D.ttf"}
+ ],
+ "styles":[
+  {"id":"rounded","name":"Soft Rounded","cardRadius":22,"tileStyle":"solid"},
+  {"id":"glass","name":"Glass Panels","cardRadius":28,"tileStyle":"glass"},
+  {"id":"minimal","name":"Clean Minimal","cardRadius":10,"tileStyle":"minimal"}
+ ]
+}

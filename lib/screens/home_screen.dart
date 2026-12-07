@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../models/wallpaper.dart';
+import '../models/experience_config.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -37,11 +38,12 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDiscover = title == 'Discover';
+    final colors = Theme.of(context).colorScheme;
     return SafeArea(
       child: RefreshIndicator(
         onRefresh: onRefresh,
-        color: const Color(0xFFC3B7FF),
-        backgroundColor: const Color(0xFF191B2D),
+        color: colors.primary,
+        backgroundColor: colors.surface,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
@@ -105,9 +107,9 @@ class HomeScreen extends StatelessWidget {
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
-                        Color(0xFF312755),
-                        Color(0xFF171A32),
-                        Color(0xFF102B3B),
+                        Color.lerp(colors.primary, colors.surface, .58)!,
+                        colors.surface,
+                        Color.lerp(colors.surface, colors.secondary, .24)!,
                       ],
                     ),
                     border: Border.all(color: Colors.white.withValues(alpha: .08)),
@@ -202,7 +204,7 @@ class HomeScreen extends StatelessWidget {
                       alignment: Alignment.center,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF181A2C),
+                        color: colors.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(30),
                         border: Border.all(color: Colors.white.withValues(alpha: .07)),
                       ),
@@ -308,9 +310,14 @@ class WallpaperTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final imageUrl = wallpaper.thumbnailUrl ?? wallpaper.imageUrl;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final style = theme.extension<AppStyleTokens>();
+    final radius = style?.cardRadius ?? 19.0;
+    final glass = style?.tileStyle == 'glass';
     return Material(
-      color: const Color(0xFF171A2B),
-      borderRadius: BorderRadius.circular(19),
+      color: glass ? colors.surface.withValues(alpha: .82) : colors.surface,
+      borderRadius: BorderRadius.circular(radius),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -325,7 +332,7 @@ class WallpaperTile extends StatelessWidget {
                 placeholder: (_, __) => const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [Color(0xFF32284F), Color(0xFF162C3D)],
+                      colors: [colors.surfaceContainerHighest, colors.surface],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -336,8 +343,9 @@ class WallpaperTile extends StatelessWidget {
                 ),
               ),
             ),
-            const DecoratedBox(
+            DecoratedBox(
               decoration: BoxDecoration(
+                border: glass ? Border.all(color: colors.primary.withValues(alpha: .34)) : null,
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
@@ -428,12 +436,12 @@ class _EmptyState extends StatelessWidget {
               height: 88,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFF211D3A),
-                border: Border.all(color: const Color(0xFF51467B)),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: .45)),
               ),
               child: const Icon(
                 Icons.auto_awesome_rounded,
-                color: Color(0xFFC3B7FF),
+                color: Theme.of(context).colorScheme.primary,
                 size: 38,
               ),
             ),

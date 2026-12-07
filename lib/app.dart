@@ -5,38 +5,30 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models/wallpaper.dart';
+import 'models/experience_config.dart';
 import 'screens/home_screen.dart';
 import 'screens/wallpaper_detail_screen.dart';
 import 'services/ads_service.dart';
+import 'services/font_loader_service.dart';
 import 'services/wallpaper_repository.dart';
 
-class LumoraApp extends StatelessWidget {
-  const LumoraApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    const seed = Color(0xFF9B7CFF);
-    return MaterialApp(
-      title: 'Lumora Walls',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: seed,
-          brightness: Brightness.dark,
-          surface: const Color(0xFF111321),
-        ),
-        scaffoldBackgroundColor: const Color(0xFF090B16),
-        fontFamily: 'Roboto',
-      ),
-      home: const AppShell(),
-    );
-  }
+class LumoraApp extends StatefulWidget {
+ const LumoraApp({super.key});
+ @override State<LumoraApp> createState()=>_LumoraAppState();
+}
+class _LumoraAppState extends State<LumoraApp> {
+ late ThemeData _theme;
+ @override void initState(){
+  super.initState();final d=ExperienceConfig.defaults();
+  _theme=buildLumoraTheme(theme:d.themeById(d.defaultThemeId),font:d.fontById(d.defaultFontId),style:d.styleById(d.defaultStyleId));
+ }
+ void _updateTheme(ThemeData theme){if(mounted)setState(()=>_theme=theme);}
+ @override Widget build(BuildContext context)=>MaterialApp(title:'Lumora Walls',debugShowCheckedModeBanner:false,theme:_theme,home:AppShell(onThemeChanged:_updateTheme));
 }
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+  const AppShell({super.key,required this.onThemeChanged});
+  final ValueChanged<ThemeData> onThemeChanged;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -50,6 +42,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   bool _wasBackgrounded = false;
   String? _error;
   WallpaperCatalog _catalog = WallpaperCatalog.empty();
+  ExperienceConfig _experience = ExperienceConfig.defaults();
+  String? _selectedThemeId,_selectedFontId,_selectedStyleId;
   Set<String> _favorites = <String>{};
   NativeAd? _nativeAd;
   bool _nativeAdReady = false;
@@ -88,6 +82,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final preferences = await SharedPreferences.getInstance();
     final savedFavorites = preferences.getStringList('lumora_favorites') ?? [];
     final adFreeUntil = preferences.getInt('lumora_ad_free_until') ?? 0;
+    _selectedThemeId=preferences.getString('lumora_theme_id');
+    _selectedFontId=preferences.getString('lumora_font_id');
+    _selectedStyleId=preferences.getString('lumora_style_id');
     if (mounted) {
       setState(() {
         _favorites = savedFavorites.toSet();
@@ -98,33 +95,57 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   Future<void> _refreshContent({required bool showSpinner}) async {
-    if (showSpinner && mounted) {
-      setState(() {
-        _loading = true;
-        _error = null;
-      });
+    if(showSpinner&&mounted)setState(()=>_loading=true);
+    WallpaperCatalog? catalog;
+    String? contentError;
+    try{catalog=await _repository.fetchCatalog();}
+    catch(_){
+      catalog=await _repository.readCachedCatalog();
+      contentError=catalog==null?'Could not reach the wallpaper catalogue. Check your internet and try again.':'Showing the last saved catalogue. Pull down to refresh.';
     }
-    try {
-      final catalog = await _repository.fetchCatalog();
-      if (!mounted) return;
-      setState(() {
-        _catalog = catalog;
-        _loading = false;
-        _error = null;
-      });
-      _prepareNativeAdIfNeeded();
-    } catch (_) {
-      final cached = await _repository.readCachedCatalog();
-      if (!mounted) return;
-      setState(() {
-        _catalog = cached ?? WallpaperCatalog.empty();
-        _loading = false;
-        _error = cached == null
-            ? 'Could not reach the wallpaper catalogue. Check your internet and try again.'
-            : 'Showing the last saved catalogue. Pull down to refresh.';
-      });
-      _prepareNativeAdIfNeeded();
+    ExperienceConfig experience;
+    try{experience=await _repository.fetchExperienceConfig();}
+    catch(_){experience=await _repository.readCachedExperienceConfig()??ExperienceConfig.defaults();}
+    final theme=experience.themeById(_selectedThemeId??experience.defaultThemeId);
+    var font=experience.fontById(_selectedFontId??experience.defaultFontId);
+    final style=experience.styleById(_selectedStyleId??experience.defaultStyleId);
+    try{await FontLoaderService.ensureLoaded(font);}catch(_){font=experience.fontById('system');}
+    if(!mounted)return;
+    setState((){
+      _catalog=catalog??WallpaperCatalog.empty();_experience=experience;
+      _selectedThemeId=theme.id;_selectedFontId=font.id;_selectedStyleId=style.id;
+      _loading=false;_error=contentError;
+    });
+    widget.onThemeChanged(buildLumoraTheme(theme:theme,font:font,style:style));
+    _prepareNativeAdIfNeeded();
+  }
+  void _publishAppearance(){
+    widget.onThemeChanged(buildLumoraTheme(
+      theme:_experience.themeById(_selectedThemeId),
+      font:_experience.fontById(_selectedFontId),
+      style:_experience.styleById(_selectedStyleId),
+    ));
+  }
+  Future<void> _saveAppearanceValue(String key,String value) async {
+    final prefs=await SharedPreferences.getInstance();await prefs.setString(key,value);
+  }
+  void _selectTheme(ThemePreset theme){
+    setState(()=>_selectedThemeId=theme.id);_publishAppearance();
+    unawaited(_saveAppearanceValue('lumora_theme_id',theme.id));
+  }
+  Future<void> _selectFont(FontPreset font) async {
+    try{await FontLoaderService.ensureLoaded(font);}
+    catch(error){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not load '+font.name+': '+error.toString())));
+      return;
     }
+    if(!mounted)return;
+    setState(()=>_selectedFontId=font.id);_publishAppearance();
+    await _saveAppearanceValue('lumora_font_id',font.id);
+  }
+  void _selectStyle(AppStylePreset style){
+    setState(()=>_selectedStyleId=style.id);_publishAppearance();
+    unawaited(_saveAppearanceValue('lumora_style_id',style.id));
   }
 
   void _prepareNativeAdIfNeeded() {
@@ -192,7 +213,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   Future<void> _showAdFreeOptions() async {
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF171A2B),
+      backgroundColor: Theme.of(context).colorScheme.surface,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: Padding(
@@ -277,9 +298,15 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             onToggleFavorite: _toggleFavorite,
           ),
           SettingsScreen(
-            adFree: _adFree,
-            onGetAdFree: _showAdFreeOptions,
-            onRefresh: () => _refreshContent(showSpinner: true),
+            adFree:_adFree,onGetAdFree:_showAdFreeOptions,
+            onRefresh:()=>_refreshContent(showSpinner:true),
+            experience:_experience,
+            selectedThemeId:_selectedThemeId??_experience.defaultThemeId,
+            selectedFontId:_selectedFontId??_experience.defaultFontId,
+            selectedStyleId:_selectedStyleId??_experience.defaultStyleId,
+            onThemeSelected:_selectTheme,
+            onFontSelected:(font)=>unawaited(_selectFont(font)),
+            onStyleSelected:_selectStyle,
           ),
         ],
       ),
@@ -290,8 +317,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           NavigationBar(
             selectedIndex: _tab,
             onDestinationSelected: (index) => setState(() => _tab = index),
-            backgroundColor: const Color(0xFF101222),
-            indicatorColor: const Color(0xFF343052),
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            indicatorColor: Theme.of(context).colorScheme.primary.withValues(alpha:.22),
             destinations: const [
               NavigationDestination(
                 icon: Icon(Icons.explore_outlined),
@@ -362,16 +389,15 @@ class _BannerSlotState extends State<BannerSlot> {
 }
 
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({
-    super.key,
-    required this.adFree,
-    required this.onGetAdFree,
-    required this.onRefresh,
-  });
+  const SettingsScreen({super.key,required this.adFree,required this.onGetAdFree,required this.onRefresh,required this.experience,required this.selectedThemeId,required this.selectedFontId,required this.selectedStyleId,required this.onThemeSelected,required this.onFontSelected,required this.onStyleSelected});
 
   final bool adFree;
-  final VoidCallback onGetAdFree;
-  final VoidCallback onRefresh;
+  final VoidCallback onGetAdFree,onRefresh;
+  final ExperienceConfig experience;
+  final String selectedThemeId,selectedFontId,selectedStyleId;
+  final ValueChanged<ThemePreset> onThemeSelected;
+  final ValueChanged<FontPreset> onFontSelected;
+  final ValueChanged<AppStylePreset> onStyleSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -429,14 +455,7 @@ class SettingsScreen extends StatelessWidget {
             onTap: onRefresh,
           ),
           const SizedBox(height: 10),
-          _SettingsCard(
-            icon: Icons.auto_awesome_rounded,
-            title: 'Themes and typography',
-            subtitle: 'Colour themes and font packs are planned for the next update.',
-            onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('More styles are coming soon.')),
-            ),
-          ),
+          AppearancePicker(experience:experience,selectedThemeId:selectedThemeId,selectedFontId:selectedFontId,selectedStyleId:selectedStyleId,onThemeSelected:onThemeSelected,onFontSelected:onFontSelected,onStyleSelected:onStyleSelected),
           const SizedBox(height: 10),
           _SettingsCard(
             icon: Icons.privacy_tip_outlined,
@@ -495,12 +514,12 @@ class _SettingsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      color: const Color(0xFF15182A),
+      color: Theme.of(context).colorScheme.surface,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: CircleAvatar(
-          backgroundColor: const Color(0xFF292344),
-          child: Icon(icon, color: const Color(0xFFC3B7FF)),
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          child: Icon(icon, color: Theme.of(context).colorScheme.primary),
         ),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Padding(
@@ -516,3 +535,39 @@ class _SettingsCard extends StatelessWidget {
     );
   }
 }
+
+class AppearancePicker extends StatelessWidget {
+ const AppearancePicker({super.key,required this.experience,required this.selectedThemeId,required this.selectedFontId,required this.selectedStyleId,required this.onThemeSelected,required this.onFontSelected,required this.onStyleSelected});
+ final ExperienceConfig experience;
+ final String selectedThemeId,selectedFontId,selectedStyleId;
+ final ValueChanged<ThemePreset> onThemeSelected;
+ final ValueChanged<FontPreset> onFontSelected;
+ final ValueChanged<AppStylePreset> onStyleSelected;
+ @override Widget build(BuildContext context){
+  final colors=Theme.of(context).colorScheme;
+  return Card(color:colors.surface,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(Theme.of(context).extension<AppStyleTokens>()?.cardRadius??22),side:BorderSide(color:colors.primary.withValues(alpha:.16))),
+   child:Padding(padding:const EdgeInsets.fromLTRB(16,16,16,18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    const Text('PERSONALISE YOUR APP',style:TextStyle(fontSize:11,letterSpacing:1.4,fontWeight:FontWeight.w800)),
+    const SizedBox(height:5),
+    Text('These choices sync from GitHub. Refresh this page after editing the remote catalogue.',style:TextStyle(fontSize:11,height:1.4,color:colors.onSurface.withValues(alpha:.66))),
+    const SizedBox(height:18),
+    _PickerHeading(icon:Icons.palette_outlined,label:'Colour themes'),
+    const SizedBox(height:9),
+    Wrap(spacing:8,runSpacing:8,children:experience.themes.map((item)=>ChoiceChip(avatar:CircleAvatar(radius:7,backgroundColor:item.primary),label:Text(item.name),selected:item.id==selectedThemeId,onSelected:(v){if(v)onThemeSelected(item);})).toList()),
+    const SizedBox(height:18),
+    _PickerHeading(icon:Icons.text_fields_rounded,label:'Font styles'),
+    const SizedBox(height:9),
+    Wrap(spacing:8,runSpacing:8,children:experience.fonts.map((item)=>ChoiceChip(label:Text(item.name,style:TextStyle(fontFamily:item.family)),selected:item.id==selectedFontId,onSelected:(v){if(v)onFontSelected(item);})).toList()),
+    const SizedBox(height:18),
+    _PickerHeading(icon:Icons.dashboard_customize_outlined,label:'App styles'),
+    const SizedBox(height:9),
+    Wrap(spacing:8,runSpacing:8,children:experience.styles.map((item)=>ChoiceChip(label:Text(item.name),selected:item.id==selectedStyleId,onSelected:(v){if(v)onStyleSelected(item);})).toList()),
+   ])));
+ }
+}
+class _PickerHeading extends StatelessWidget {
+ const _PickerHeading({required this.icon,required this.label});
+ final IconData icon;final String label;
+ @override Widget build(BuildContext context)=>Row(children:[Icon(icon,size:17,color:Theme.of(context).colorScheme.primary),const SizedBox(width:8),Text(label,style:const TextStyle(fontWeight:FontWeight.w800))]);
+}
+
