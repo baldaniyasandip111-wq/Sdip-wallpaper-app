@@ -53,6 +53,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   Set<String> _favorites = <String>{};
   NativeAd? _nativeAd;
   bool _nativeAdReady = false;
+  bool _nativeAdListenerAttached = false;
 
   @override
   void initState() {
@@ -65,6 +66,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _nativeAd?.dispose();
+    if (_nativeAdListenerAttached) {
+      AdsService.instance.adsReady.removeListener(_prepareNativeAdIfNeeded);
+    }
     super.dispose();
   }
 
@@ -126,6 +130,18 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void _prepareNativeAdIfNeeded() {
     if (_adFree || _catalog.wallpapers.length < 4 || _nativeAd != null) {
       return;
+    }
+    if (!AdsService.instance.adsReady.value) {
+      if (!_nativeAdListenerAttached) {
+        AdsService.instance.adsReady.addListener(_prepareNativeAdIfNeeded);
+        _nativeAdListenerAttached = true;
+      }
+      unawaited(AdsService.instance.initialize());
+      return;
+    }
+    if (_nativeAdListenerAttached) {
+      AdsService.instance.adsReady.removeListener(_prepareNativeAdIfNeeded);
+      _nativeAdListenerAttached = false;
     }
     final ad = AdsService.instance.createNativeAd(
       onLoaded: () {
@@ -313,13 +329,22 @@ class _BannerSlotState extends State<BannerSlot> {
   @override
   void initState() {
     super.initState();
+    AdsService.instance.adsReady.addListener(_handleAdsReady);
+    unawaited(AdsService.instance.initialize());
+    _handleAdsReady();
+  }
+
+  void _handleAdsReady() {
+    if (!AdsService.instance.adsReady.value || _banner != null) return;
     final ad = AdsService.instance.createBannerAd();
-    _banner = ad;
-    ad?.load();
+    if (ad == null) return;
+    setState(() => _banner = ad);
+    ad.load();
   }
 
   @override
   void dispose() {
+    AdsService.instance.adsReady.removeListener(_handleAdsReady);
     _banner?.dispose();
     super.dispose();
   }
@@ -411,6 +436,13 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('More styles are coming soon.')),
             ),
+          ),
+          const SizedBox(height: 10),
+          _SettingsCard(
+            icon: Icons.privacy_tip_outlined,
+            title: 'Manage privacy choices',
+            subtitle: 'Review the consent options for advertising.',
+            onTap: () => AdsService.instance.showPrivacyOptionsForm(),
           ),
           const SizedBox(height: 10),
           _SettingsCard(
