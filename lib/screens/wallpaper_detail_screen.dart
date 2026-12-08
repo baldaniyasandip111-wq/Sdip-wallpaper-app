@@ -97,11 +97,29 @@ class _WallpaperDetailScreenState extends State<WallpaperDetailScreen> {
               decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0x99000000),Color(0x33000000),Colors.transparent])),
             )),
           ),
+          // Keep the wallpaper visible across the entire display. The previous
+          // tall, nearly-opaque bottom scrim made most of portrait previews
+          // look like a black empty area.
           Positioned(
-            bottom:0,left:0,right:0,height:430,
-            child:IgnorePointer(child:DecoratedBox(
-              decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Colors.transparent,Color(0x55000000),Color(0xD9000000)])),
-            )),
+            bottom: 0,
+            left: 0,
+            right: 0,
+            height: 230,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Color(0x33000000),
+                      Color(0x77000000),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
           SafeArea(
             child: Padding(
