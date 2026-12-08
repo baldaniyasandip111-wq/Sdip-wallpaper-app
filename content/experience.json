@@ -16,7 +16,7 @@
     {"id":"system","name":"System Sans","family":"Roboto"},
     {"id":"manrope","name":"Manrope","family":"Manrope","sourceUrl":"https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/Manrope%5Bwght%5D.ttf"},
     {"id":"lora","name":"Lora Serif","family":"Lora","sourceUrl":"https://raw.githubusercontent.com/google/fonts/main/ofl/lora/Lora%5Bwght%5D.ttf"},
-    {"id":"poppins","name":"Poppins","family":"Poppins","sourceUrl":"https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins%5Bwght%5D.ttf"},
+    {"id":"poppins","name":"Poppins","family":"Poppins","sourceUrl":"https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-Regular.ttf"},
     {"id":"nunito","name":"Nunito","family":"Nunito","sourceUrl":"https://raw.githubusercontent.com/google/fonts/main/ofl/nunito/Nunito%5Bwght%5D.ttf"},
     {"id":"playfair","name":"Playfair Display","family":"Playfair Display","sourceUrl":"https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf"}
   ],
