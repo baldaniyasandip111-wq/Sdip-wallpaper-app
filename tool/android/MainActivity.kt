@@ -36,7 +36,7 @@ class MainActivity : FlutterActivity() {
                 source = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                 if (source == null) {
                     result.error("INVALID_IMAGE", "Could not decode wallpaper image.", null)
-                    return@MethodChannel
+                    return@setMethodCallHandler
                 }
 
                 val manager = WallpaperManager.getInstance(applicationContext)
@@ -83,7 +83,7 @@ class MainActivity : FlutterActivity() {
                             "Lock-screen targeting requires Android 7.0 or newer.",
                             null
                         )
-                        return@MethodChannel
+                        return@setMethodCallHandler
                     }
                     @Suppress("DEPRECATION")
                     manager.setBitmap(screenBitmap)
