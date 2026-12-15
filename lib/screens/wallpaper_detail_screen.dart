@@ -42,7 +42,7 @@ class _WallpaperDetailScreenState extends State<WallpaperDetailScreen> {
       backgroundColor: Theme.of(context).colorScheme.surface,
       showDragHandle: true,
       useSafeArea: true,
-      isScrollControlled: false,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
@@ -50,9 +50,19 @@ class _WallpaperDetailScreenState extends State<WallpaperDetailScreen> {
         return SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+            padding: EdgeInsets.only(
+              left: 20,
+              right: 20,
+              top: 8,
+              bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 20,
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(sheetContext).size.height * .76,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
@@ -71,6 +81,13 @@ class _WallpaperDetailScreenState extends State<WallpaperDetailScreen> {
                   ),
                 ),
                 const SizedBox(height: 18),
+                _ApplyDestinationTile(
+                  icon: Icons.auto_awesome_rounded,
+                  title: 'Live wallpaper',
+                  subtitle: 'Real-time clock, date and motion effect',
+                  onTap: () => Navigator.pop(sheetContext, 'live'),
+                ),
+                const SizedBox(height: 8),
                 _ApplyDestinationTile(
                   icon: Icons.home_rounded,
                   title: 'Home screen',
@@ -91,7 +108,9 @@ class _WallpaperDetailScreenState extends State<WallpaperDetailScreen> {
                   subtitle: 'Use this wallpaper on both screens',
                   onTap: () => Navigator.pop(sheetContext, 'both'),
                 ),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
         );
@@ -116,10 +135,16 @@ class _WallpaperDetailScreenState extends State<WallpaperDetailScreen> {
         throw Exception('Wallpaper download failed.');
       }
 
-      await WallpaperPlatform.apply(
-        imageBytes: Uint8List.fromList(response.bodyBytes),
-        target: target,
-      );
+      if (target == 'live') {
+        await WallpaperPlatform.applyLive(
+          imageBytes: Uint8List.fromList(response.bodyBytes),
+        );
+      } else {
+        await WallpaperPlatform.apply(
+          imageBytes: Uint8List.fromList(response.bodyBytes),
+          target: target,
+        );
+      }
 
       widget.onApplied?.call();
       if (!mounted) return;
@@ -127,6 +152,7 @@ class _WallpaperDetailScreenState extends State<WallpaperDetailScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(switch (target) {
+            'live' => 'Choose Apply on the Android live wallpaper preview.',
             'home' => 'Home screen wallpaper updated.',
             'lock' => 'Lock screen wallpaper updated.',
             _ => 'Home and lock screen wallpapers updated.',
