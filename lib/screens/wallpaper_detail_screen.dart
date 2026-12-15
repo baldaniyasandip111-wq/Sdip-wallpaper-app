@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -27,11 +29,35 @@ class WallpaperDetailScreen extends StatefulWidget {
 class _WallpaperDetailScreenState extends State<WallpaperDetailScreen> {
   bool _applying = false;
   late bool _isFavorite;
+  DateTime _now = DateTime.now();
+  Timer? _clockTimer;
 
   @override
   void initState() {
     super.initState();
     _isFavorite = widget.isFavorite;
+    if (widget.wallpaper.category.toLowerCase() == 'live') {
+      _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() => _now = DateTime.now());
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _clockTimer?.cancel();
+    super.dispose();
+  }
+
+  String get _liveTime {
+    final hour = _now.hour % 12 == 0 ? 12 : _now.hour % 12;
+    return '$hour:${_now.minute.toString().padLeft(2, '0')}';
+  }
+
+  String get _liveDate {
+    const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    return '${weekdays[_now.weekday - 1]}, ${_now.day} ${months[_now.month - 1]}';
   }
 
   Future<void> _showApplyOptions() async {
@@ -220,6 +246,41 @@ class _WallpaperDetailScreenState extends State<WallpaperDetailScreen> {
                 },
               ),
             ),
+            if (wallpaper.category.toLowerCase() == 'live')
+              Positioned(
+                top: MediaQuery.of(context).size.height * .19,
+                left: 16,
+                right: 16,
+                child: IgnorePointer(
+                  child: Column(
+                    children: [
+                      Text(
+                        _liveDate,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          shadows: [Shadow(color: Colors.black54, blurRadius: 12)],
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _liveTime,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 86,
+                          height: 1.0,
+                          fontWeight: FontWeight.w200,
+                          letterSpacing: -3,
+                          shadows: [Shadow(color: Colors.black54, blurRadius: 16)],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             Positioned(
               top: 0,
               left: 0,
