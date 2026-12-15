@@ -4,6 +4,8 @@ import android.app.WallpaperManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
@@ -26,13 +28,21 @@ class MainActivity : FlutterActivity() {
 
             var source: Bitmap? = null
             var screenBitmap: Bitmap? = null
+
             try {
                 val bytes = call.argument<ByteArray>("bytes")
                 val target = call.argument<String>("target") ?: "home"
+
                 if (bytes == null || bytes.isEmpty()) {
                     result.error("INVALID_IMAGE", "Wallpaper image data is empty.", null)
                     return@setMethodCallHandler
                 }
+
+                if (target !in setOf("home", "lock", "both")) {
+                    result.error("INVALID_TARGET", "Choose home, lock, or both screens.", null)
+                    return@setMethodCallHandler
+                }
+
                 source = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                 if (source == null) {
                     result.error("INVALID_IMAGE", "Could not decode wallpaper image.", null)
@@ -41,12 +51,18 @@ class MainActivity : FlutterActivity() {
 
                 val manager = WallpaperManager.getInstance(applicationContext)
                 val metrics = resources.displayMetrics
-                val targetWidth = max(metrics.widthPixels, manager.desiredMinimumWidth).coerceAtLeast(1)
-                val targetHeight = max(metrics.heightPixels, manager.desiredMinimumHeight).coerceAtLeast(1)
+                val targetWidth = max(
+                    metrics.widthPixels,
+                    manager.desiredMinimumWidth
+                ).coerceAtLeast(1)
+                val targetHeight = max(
+                    metrics.heightPixels,
+                    manager.desiredMinimumHeight
+                ).coerceAtLeast(1)
 
-                // Crop/scale the downloaded photo to the phone's portrait wallpaper canvas.
-                // This prevents a landscape source image from appearing as a short strip
-                // at the top of the Android wallpaper preview.
+                // Create a portrait canvas that covers the complete device
+                // wallpaper area, rather than allowing a short source image
+                // to occupy only a strip at the top.
                 val scale = max(
                     targetWidth.toFloat() / source.width,
                     targetHeight.toFloat() / source.height
@@ -55,17 +71,25 @@ class MainActivity : FlutterActivity() {
                 val drawHeight = source.height * scale
                 val left = (targetWidth - drawWidth) / 2f
                 val top = (targetHeight - drawHeight) / 2f
+
                 screenBitmap = Bitmap.createBitmap(
                     targetWidth,
                     targetHeight,
                     Bitmap.Config.ARGB_8888
                 )
+
                 val canvas = Canvas(screenBitmap!!)
+                canvas.drawColor(android.graphics.Color.BLACK)
                 canvas.drawBitmap(
                     source,
                     null,
-                    RectF(left, top, left + drawWidth, top + drawHeight),
-                    android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+                    RectF(
+                        left,
+                        top,
+                        left + drawWidth,
+                        top + drawHeight
+                    ),
+                    Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
                 )
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -75,7 +99,16 @@ class MainActivity : FlutterActivity() {
                         "both" -> WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
                         else -> WallpaperManager.FLAG_SYSTEM
                     }
-                    manager.setBitmap(screenBitmap, null, true, flags)
+
+                    // Explicitly tell Android that the full prepared bitmap is
+                    // the visible crop so it does not default to a narrow strip.
+                    val visibleCrop = Rect(
+                        0,
+                        0,
+                        screenBitmap!!.width,
+                        screenBitmap!!.height
+                    )
+                    manager.setBitmap(screenBitmap, visibleCrop, true, flags)
                 } else {
                     if (target != "home") {
                         result.error(
@@ -85,15 +118,21 @@ class MainActivity : FlutterActivity() {
                         )
                         return@setMethodCallHandler
                     }
+
                     @Suppress("DEPRECATION")
                     manager.setBitmap(screenBitmap)
                 }
+
                 result.success(true)
             } catch (exception: Exception) {
                 result.error("WALLPAPER_ERROR", exception.message, null)
             } finally {
-                if (screenBitmap != null && !screenBitmap!!.isRecycled) screenBitmap!!.recycle()
-                if (source != null && !source!!.isRecycled) source!!.recycle()
+                if (screenBitmap != null && !screenBitmap!!.isRecycled) {
+                    screenBitmap!!.recycle()
+                }
+                if (source != null && !source!!.isRecycled) {
+                    source!!.recycle()
+                }
             }
         }
     }
