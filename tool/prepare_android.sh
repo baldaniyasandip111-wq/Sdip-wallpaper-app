@@ -105,6 +105,16 @@ xml_dir.mkdir(parents=True, exist_ok=True)
     android:thumbnail="@mipmap/ic_launcher" />
 """)
 
+# Flutter's generated Android template does not guarantee an app_name string.
+# Create it explicitly because the live-wallpaper metadata references it.
+values_dir = Path("android/app/src/main/res/values")
+values_dir.mkdir(parents=True, exist_ok=True)
+(values_dir / "strings.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lumora Walls</string>
+</resources>
+""")
+
 gradle_path = Path("android/app/build.gradle.kts")
 if gradle_path.exists():
     gradle = gradle_path.read_text()
