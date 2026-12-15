@@ -13,4 +13,10 @@ class WallpaperPlatform {
       'target': target,
     });
   }
+
+  static Future<void> applyLive({required Uint8List imageBytes}) async {
+    await _channel.invokeMethod<bool>('setLiveWallpaper', {
+      'bytes': imageBytes,
+    });
+  }
 }
