@@ -94,7 +94,7 @@ live_service = """
         </service>
 """
 if "LumoraLiveWallpaperService" not in manifest:
-    manifest = manifest.replace("</application>", live_service + "\\n    </application>")
+    manifest = manifest.replace("</application>", live_service + "\n    </application>")
 manifest_path.write_text(manifest)
 
 xml_dir = Path("android/app/src/main/res/xml")
