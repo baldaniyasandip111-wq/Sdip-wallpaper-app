@@ -21,6 +21,34 @@ class MainActivity : FlutterActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             "lumora.wallpaper/platform"
         ).setMethodCallHandler { call, result ->
+            if (call.method == "setLiveWallpaper") {
+                try {
+                    val bytes = call.argument<ByteArray>("bytes")
+                    if (bytes == null || bytes.isEmpty()) {
+                        result.error("INVALID_IMAGE", "Wallpaper image data is empty.", null)
+                        return@setMethodCallHandler
+                    }
+                    openFileOutput("lumora_live_wallpaper.jpg", MODE_PRIVATE).use { output ->
+                        output.write(bytes)
+                        output.flush()
+                    }
+                    val intent = android.content.Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply {
+                        putExtra(
+                            WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                            android.content.ComponentName(
+                                this@MainActivity,
+                                LumoraLiveWallpaperService::class.java
+                            )
+                        )
+                    }
+                    startActivity(intent)
+                    result.success(true)
+                } catch (exception: Exception) {
+                    result.error("LIVE_WALLPAPER_ERROR", exception.message, null)
+                }
+                return@setMethodCallHandler
+            }
+
             if (call.method != "setWallpaper") {
                 result.notImplemented()
                 return@setMethodCallHandler
