@@ -50,6 +50,7 @@ fi
 MAIN_DIR="android/app/src/main/kotlin/com/lumora/lumorawalls"
 mkdir -p "$MAIN_DIR"
 cp tool/android/MainActivity.kt "$MAIN_DIR/MainActivity.kt"
+cp tool/android/LumoraLiveWallpaperService.kt "$MAIN_DIR/LumoraLiveWallpaperService.kt"
 
 python3 - <<'PY'
 from pathlib import Path
@@ -78,7 +79,31 @@ if 'com.google.android.gms.ads.APPLICATION_ID' not in manifest:
         manifest,
         count=1,
     )
+live_service = """
+        <service
+            android:name=".LumoraLiveWallpaperService"
+            android:label="Lumora Live Wallpaper"
+            android:permission="android.permission.BIND_WALLPAPER"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/lumora_live_wallpaper" />
+        </service>
+"""
+if "LumoraLiveWallpaperService" not in manifest:
+    manifest = manifest.replace("</application>", live_service + "\\n    </application>")
 manifest_path.write_text(manifest)
+
+xml_dir = Path("android/app/src/main/res/xml")
+xml_dir.mkdir(parents=True, exist_ok=True)
+(xml_dir / "lumora_live_wallpaper.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+<wallpaper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/app_name"
+    android:thumbnail="@mipmap/ic_launcher" />
+""")
 
 gradle_path = Path("android/app/build.gradle.kts")
 if gradle_path.exists():
